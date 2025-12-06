@@ -12,11 +12,46 @@ const stallRouter = require('./routes/stalls');
 
 
 
+const fs = require('fs');
+const path = require('path');
+const { marked } = require('marked');
+
 // Middleware
 app.use(express.json());
 app.use('/auth', authRouter);
 app.use('/events', eventRouter);
 app.use(stallRouter); // Stalls router has mixed paths, so mount at root
+
+// Documentation Endpoint
+app.get('/docs', (req, res) => {
+    const docPath = path.join(__dirname, '../API_DOCUMENTATION.md');
+    fs.readFile(docPath, 'utf8', (err, data) => {
+        if (err) {
+            return res.status(500).send('Error reading documentation');
+        }
+        const htmlContent = marked(data);
+        res.send(`
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>API Documentation</title>
+        <style>
+          body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 20px; color: #333; }
+          pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; }
+          code { font-family: monospace; background: #f4f4f4; padding: 2px 4px; border-radius: 3px; }
+          h1, h2, h3 { color: #2c3e50; }
+          a { color: #3498db; }
+        </style>
+      </head>
+      <body>
+        ${htmlContent}
+      </body>
+      </html>
+    `);
+    });
+});
 
 // Database Connection
 mongoose.connect(MONGODB_URI)
